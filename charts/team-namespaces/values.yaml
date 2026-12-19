@@ -1,0 +1,53 @@
+# Defaults for every team. A team file in teams/ only sets what differs.
+# The teams ApplicationSet passes teams/<name>.yaml as an extra values file.
+
+# Team name: namespace prefix (<name>-<env>) and AppProject name (team-<name>).
+name: ""
+description: ""
+
+# Identity-provider group names. Kubernetes RoleBindings and the team's
+# Argo CD project roles bind to these. They only mean something once an SSO
+# provider that emits group claims is wired into the cluster and Argo CD.
+groups:
+  developers: []
+  viewers: []
+
+# Git repositories the team may deploy from, in addition to the platform repo.
+sourceRepos: []
+
+platformRepo: https://github.com/Aleem8088/gitops-platform-blueprint.git
+argocdNamespace: argocd
+clusterServer: https://kubernetes.default.svc
+
+# One namespace per entry. Keys are environment names (dev, staging, prod).
+#   access: ClusterRole bound to the developers group (edit or view).
+#   quota:  overrides merged over defaults.quota.
+environments: {}
+
+defaults:
+  quota:
+    requests.cpu: "2"
+    requests.memory: 4Gi
+    limits.memory: 8Gi
+    pods: "30"
+    services.loadbalancers: "0"
+    services.nodeports: "0"
+    persistentvolumeclaims: "5"
+    requests.storage: 20Gi
+  # Applied to containers that do not set their own values. CPU limits are
+  # deliberately not defaulted: they cause throttling and rarely help.
+  limitRange:
+    defaultRequest:
+      cpu: 50m
+      memory: 64Mi
+    default:
+      memory: 256Mi
+    max:
+      cpu: "2"
+      memory: 2Gi
+  # Pod Security Admission level enforced on every team namespace.
+  podSecurity: restricted
+
+# Argo CD sync windows for the team's project (for example a prod freeze).
+# Same shape as AppProject.spec.syncWindows.
+syncWindows: []

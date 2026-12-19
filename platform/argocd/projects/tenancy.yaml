@@ -1,0 +1,37 @@
+# Namespaces-as-a-service. The `teams` ApplicationSet renders one Application
+# per team file through this project. It can create Namespaces and the
+# guardrails inside them, plus the team's AppProject, and nothing else.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: tenancy
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-10"
+spec:
+  description: Team namespaces, quotas, network policies, RBAC and team projects
+  sourceRepos:
+    - https://github.com/Aleem8088/gitops-platform-blueprint.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: argocd
+    - server: https://kubernetes.default.svc
+      namespace: "*-dev"
+    - server: https://kubernetes.default.svc
+      namespace: "*-staging"
+    - server: https://kubernetes.default.svc
+      namespace: "*-prod"
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+  namespaceResourceWhitelist:
+    - group: ""
+      kind: ResourceQuota
+    - group: ""
+      kind: LimitRange
+    - group: networking.k8s.io
+      kind: NetworkPolicy
+    - group: rbac.authorization.k8s.io
+      kind: RoleBinding
+    - group: argoproj.io
+      kind: AppProject

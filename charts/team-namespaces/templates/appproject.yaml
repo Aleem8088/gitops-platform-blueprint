@@ -1,0 +1,72 @@
+{{- $project := printf "team-%s" .Values.name }}
+# The team's Argo CD project: it can only deploy into its own namespaces, only
+# namespaced kinds on the list below, and never cluster-scoped resources.
+# Secrets are not on the list on purpose: they come from ExternalSecrets.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: {{ $project }}
+  namespace: {{ .Values.argocdNamespace }}
+  labels:
+    {{- include "team.labels" . | nindent 4 }}
+spec:
+  description: {{ default (printf "Workloads owned by team %s" .Values.name) .Values.description | quote }}
+  sourceRepos:
+    - {{ .Values.platformRepo }}
+    {{- range .Values.sourceRepos }}
+    - {{ . }}
+    {{- end }}
+  destinations:
+    {{- range $env, $cfg := .Values.environments }}
+    - server: {{ $.Values.clusterServer }}
+      namespace: {{ printf "%s-%s" $.Values.name $env }}
+    {{- end }}
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+    - group: ""
+      kind: ConfigMap
+    - group: ""
+      kind: Service
+    - group: ""
+      kind: ServiceAccount
+    - group: ""
+      kind: PersistentVolumeClaim
+    - group: apps
+      kind: Deployment
+    - group: apps
+      kind: StatefulSet
+    - group: batch
+      kind: Job
+    - group: batch
+      kind: CronJob
+    - group: autoscaling
+      kind: HorizontalPodAutoscaler
+    - group: policy
+      kind: PodDisruptionBudget
+    - group: networking.k8s.io
+      kind: Ingress
+    - group: networking.k8s.io
+      kind: NetworkPolicy
+    - group: external-secrets.io
+      kind: ExternalSecret
+  orphanedResources:
+    warn: true
+  roles:
+    - name: developers
+      description: Read and sync the team's applications.
+      groups:
+        {{- toYaml (default list .Values.groups.developers) | nindent 8 }}
+      policies:
+        - p, proj:{{ $project }}:developers, applications, get, {{ $project }}/*, allow
+        - p, proj:{{ $project }}:developers, applications, sync, {{ $project }}/*, allow
+        - p, proj:{{ $project }}:developers, logs, get, {{ $project }}/*, allow
+    - name: viewers
+      description: Read-only access to the team's applications.
+      groups:
+        {{- toYaml (default list .Values.groups.viewers) | nindent 8 }}
+      policies:
+        - p, proj:{{ $project }}:viewers, applications, get, {{ $project }}/*, allow
+  {{- with .Values.syncWindows }}
+  syncWindows:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}

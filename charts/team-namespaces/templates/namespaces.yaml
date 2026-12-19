@@ -1,0 +1,22 @@
+{{- include "team.validate" . -}}
+{{- range $env, $cfg := .Values.environments }}
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ printf "%s-%s" $.Values.name $env }}
+  labels:
+    {{- include "team.labels" $ | nindent 4 }}
+    env: {{ $env }}
+    pod-security.kubernetes.io/enforce: {{ $.Values.defaults.podSecurity }}
+    pod-security.kubernetes.io/enforce-version: latest
+    pod-security.kubernetes.io/warn: {{ $.Values.defaults.podSecurity }}
+    pod-security.kubernetes.io/audit: {{ $.Values.defaults.podSecurity }}
+  annotations:
+    {{- with $.Values.description }}
+    team.description: {{ . | quote }}
+    {{- end }}
+    # Never let a sync delete a namespace (and every workload in it). Removing
+    # an environment from a team file is a manual, reviewed operation.
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+{{- end }}

@@ -1,0 +1,35 @@
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: disallow-latest-tag
+policies:
+  - ../../disallow-latest-tag.yaml
+resources:
+  - resources.yaml
+variables: ../values.yaml
+results:
+  - policy: disallow-latest-tag
+    kind: Pod
+    resources:
+      - tagged
+      - digest-only
+      - registry-port-with-tag
+    result: pass
+  - policy: disallow-latest-tag
+    kind: Pod
+    resources:
+      - latest
+      - untagged
+      - registry-port-no-tag
+      - init-container-latest
+    result: fail
+  - policy: disallow-latest-tag
+    kind: Deployment
+    resources:
+      - deploy-tagged
+    result: pass
+  - policy: disallow-latest-tag
+    kind: Deployment
+    resources:
+      - deploy-latest
+    result: fail

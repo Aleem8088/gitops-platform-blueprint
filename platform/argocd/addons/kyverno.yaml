@@ -1,0 +1,83 @@
+# Kyverno admission controller. The policies themselves live in
+# platform/kyverno-policies and are a separate Application (wave -2), so a bad
+# policy change never touches the controller release.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kyverno
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+  labels:
+    platform/component: addon
+spec:
+  project: platform
+  source:
+    repoURL: https://kyverno.github.io/kyverno/
+    chart: kyverno
+    targetRevision: 3.10.0
+    helm:
+      releaseName: kyverno
+      valuesObject:
+        # The pre-install hook looks for legacy ClusterPolicy objects; this is
+        # a fresh 1.20 install with CEL policies only, so skip the extra Job.
+        upgrade:
+          legacyPolicyCheck:
+            enabled: false
+        admissionController:
+          replicas: 3
+          podDisruptionBudget:
+            enabled: true
+            minAvailable: 1
+          container:
+            resources:
+              requests:
+                cpu: 100m
+                memory: 128Mi
+              limits:
+                memory: 512Mi
+        backgroundController:
+          replicas: 2
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+        cleanupController:
+          replicas: 2
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+        reportsController:
+          replicas: 2
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kyverno
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    managedNamespaceMetadata:
+      labels:
+        pod-security.kubernetes.io/enforce: restricted
+        pod-security.kubernetes.io/warn: restricted
+    syncOptions:
+      - CreateNamespace=true
+      # Kyverno's CRDs exceed the 256 KiB client-side apply annotation limit.
+      - ServerSideApply=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 3m

@@ -1,0 +1,18 @@
+# Everything the root Application syncs: projects, Argo CD itself, add-ons,
+# their configuration and the two ApplicationSets. Order on the cluster is
+# controlled by sync waves, not by this list:
+#   -10 AppProjects   -5 argocd   -3 add-ons   -2 add-on config
+#    -1 teams (namespaces-as-a-service)   0 workloads
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - projects
+  - argocd.yaml
+  - addons/cert-manager.yaml
+  - addons/ingress-nginx.yaml
+  - addons/metrics-server.yaml
+  - addons/kyverno.yaml
+  - addons/external-secrets.yaml
+  - config/platform-config.yaml
+  - appsets/teams.yaml
+  - appsets/workloads.yaml

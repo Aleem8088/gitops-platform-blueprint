@@ -1,0 +1,39 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-labels
+  annotations:
+    policies.kyverno.io/title: Require ownership labels
+    policies.kyverno.io/description: >-
+      Pods (and the templates of their controllers) must carry
+      app.kubernetes.io/name and team labels, so cost reports, alerts and
+      dashboards can always name an owner.
+spec:
+  validationActions:
+    - Deny
+  evaluation:
+    background:
+      enabled: true
+  matchConstraints:
+    namespaceSelector:
+      matchExpressions:
+        - key: team
+          operator: Exists
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  autogen:
+    podControllers:
+      controllers: [deployments, statefulsets, daemonsets, jobs, cronjobs]
+  variables:
+    - name: labels
+      expression: object.metadata.?labels.orValue({})
+    - name: required
+      expression: "['app.kubernetes.io/name', 'team']"
+  validations:
+    - expression: variables.required.all(k, k in variables.labels && variables.labels[k] != '')
+      messageExpression: >-
+        'missing required labels: ' +
+        variables.required.filter(k, !(k in variables.labels) || variables.labels[k] == '').join(', ')

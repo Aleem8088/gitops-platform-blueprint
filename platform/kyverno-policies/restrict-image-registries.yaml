@@ -1,0 +1,43 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: restrict-image-registries
+  annotations:
+    policies.kyverno.io/title: Restrict image registries
+    policies.kyverno.io/description: >-
+      Team workloads may only pull from approved registry paths. Edit the
+      `allowed` variable to change the list; the trailing slash matters, it
+      stops `ghcr.io/stefanprodan-evil/...` from matching.
+spec:
+  validationActions:
+    - Deny
+  evaluation:
+    background:
+      enabled: true
+  matchConstraints:
+    namespaceSelector:
+      matchExpressions:
+        - key: team
+          operator: Exists
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  autogen:
+    podControllers:
+      controllers: [deployments, statefulsets, daemonsets, jobs, cronjobs]
+  variables:
+    - name: allowed
+      expression: >-
+        ['ghcr.io/stefanprodan/', 'ghcr.io/aleem8088/']
+    - name: containers
+      expression: object.spec.containers + object.spec.?initContainers.orValue([])
+    - name: denied
+      expression: >-
+        variables.containers.filter(c, !variables.allowed.exists(p, c.image.startsWith(p))).map(c, c.image)
+  validations:
+    - expression: size(variables.denied) == 0
+      messageExpression: >-
+        'images from unapproved registries: ' + variables.denied.join(', ') +
+        ' (allowed prefixes: ' + variables.allowed.join(', ') + ')'

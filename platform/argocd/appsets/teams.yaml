@@ -1,0 +1,51 @@
+# Namespaces-as-a-service: one Application per file in teams/. Each renders
+# charts/team-namespaces with the team file as its values.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: teams
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/Aleem8088/gitops-platform-blueprint.git
+        revision: main
+        files:
+          - path: teams/*.yaml
+  # Deleting a team file removes the Application but leaves the namespaces
+  # and workloads in place. Tearing a team down is a deliberate manual step.
+  syncPolicy:
+    preserveResourcesOnDeletion: true
+  template:
+    metadata:
+      name: "team-{{ .name }}"
+      labels:
+        platform/component: tenancy
+        team: "{{ .name }}"
+    spec:
+      project: tenancy
+      source:
+        repoURL: https://github.com/Aleem8088/gitops-platform-blueprint.git
+        targetRevision: main
+        path: charts/team-namespaces
+        helm:
+          releaseName: "team-{{ .name }}"
+          valueFiles:
+            - "../../teams/{{ .path.filename }}"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: argocd
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        retry:
+          limit: 5
+          backoff:
+            duration: 15s
+            factor: 2
+            maxDuration: 3m

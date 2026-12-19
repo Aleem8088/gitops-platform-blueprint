@@ -1,0 +1,89 @@
+# Configuration that depends on add-on CRDs. Wave -2 runs after every wave -3
+# add-on is Healthy (the parent waits because of the Application health check
+# in bootstrap/argocd/health/application.lua).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cert-manager-issuers
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  labels:
+    platform/component: config
+spec:
+  project: platform
+  source:
+    repoURL: https://github.com/Aleem8088/gitops-platform-blueprint.git
+    targetRevision: main
+    path: platform/cert-manager
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cert-manager
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      limit: 5
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 3m
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: secret-stores
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  labels:
+    platform/component: config
+spec:
+  project: platform
+  source:
+    repoURL: https://github.com/Aleem8088/gitops-platform-blueprint.git
+    targetRevision: main
+    path: platform/external-secrets
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: external-secrets
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      limit: 5
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 3m
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kyverno-policies
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  labels:
+    platform/component: config
+spec:
+  project: platform
+  source:
+    repoURL: https://github.com/Aleem8088/gitops-platform-blueprint.git
+    targetRevision: main
+    path: platform/kyverno-policies
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kyverno
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      limit: 5
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 3m

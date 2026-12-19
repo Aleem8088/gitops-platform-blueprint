@@ -1,0 +1,11 @@
+# A team with namespaces but no app in this repo yet. It skips staging.
+name: payments
+description: Payments API team
+groups:
+  developers:
+    - payments-devs
+environments:
+  dev:
+    access: edit
+  prod:
+    access: view

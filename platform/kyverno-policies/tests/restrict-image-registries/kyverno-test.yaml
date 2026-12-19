@@ -1,0 +1,28 @@
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: restrict-image-registries
+policies:
+  - ../../restrict-image-registries.yaml
+resources:
+  - resources.yaml
+variables: ../values.yaml
+results:
+  - policy: restrict-image-registries
+    kind: Pod
+    resources:
+      - approved
+      - approved-own-registry
+    result: pass
+  - policy: restrict-image-registries
+    kind: Pod
+    resources:
+      - docker-hub
+      - lookalike-prefix
+      - init-from-docker-hub
+    result: fail
+  - policy: restrict-image-registries
+    kind: CronJob
+    resources:
+      - cron-docker-hub
+    result: fail

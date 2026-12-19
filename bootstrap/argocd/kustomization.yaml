@@ -1,0 +1,36 @@
+# Argo CD itself. Applied once by hand (or by `make bootstrap`); after that the
+# `argocd` Application in platform/argocd/ keeps it in sync from Git.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: argocd
+
+resources:
+  - namespace.yaml
+  # Pinned upstream release. Bump the tag to upgrade Argo CD.
+  - https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.7/manifests/install.yaml
+
+configMapGenerator:
+  # Merged into the argocd-cm that install.yaml ships.
+  - name: argocd-cm
+    behavior: merge
+    options:
+      disableNameSuffixHash: true
+    literals:
+      - statusbadge.enabled=false
+    files:
+      # Argo CD stopped computing health for Application resources in v1.8.
+      # Without it, sync waves in an app-of-apps do not wait for child apps.
+      - resource.customizations.health.argoproj.io_Application=health/application.lua
+      # Kyverno 1.20 CEL policies: Healthy only once Kyverno reports them ready.
+      - resource.customizations.health.policies.kyverno.io_ValidatingPolicy=health/kyverno-policy.lua
+  - name: argocd-rbac-cm
+    behavior: merge
+    options:
+      disableNameSuffixHash: true
+    files:
+      - policy.csv=rbac/policy.csv
+    literals:
+      # Anyone who can log in but matches no rule sees nothing.
+      - policy.default=
+      - scopes=[groups]

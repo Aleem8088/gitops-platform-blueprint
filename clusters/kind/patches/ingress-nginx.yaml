@@ -1,0 +1,17 @@
+# kind has no cloud load balancer, and Argo CD reports a LoadBalancer Service
+# without an address as Progressing forever. NodePort keeps it Healthy;
+# `make port-forward` reaches it from the host.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: ingress-nginx
+  namespace: argocd
+spec:
+  source:
+    helm:
+      valuesObject:
+        controller:
+          replicaCount: 1
+          service:
+            type: NodePort
+            externalTrafficPolicy: Cluster

@@ -1,0 +1,22 @@
+# tool downloads and local environments
+.tools/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# rendered manifests, generated schemas, e2e artifacts
+build/
+
+# local kubeconfigs and editor files
+*.kubeconfig
+kubeconfig
+.idea/
+.vscode/
+.DS_Store
+
+# never commit real secrets
+*.key
+*.pem
+.env

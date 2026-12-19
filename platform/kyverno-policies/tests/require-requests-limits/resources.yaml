@@ -1,0 +1,96 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: complete
+  namespace: team-ns
+spec:
+  containers:
+    - name: app
+      image: ghcr.io/stefanprodan/podinfo:6.17.0
+      resources:
+        requests:
+          cpu: 50m
+          memory: 64Mi
+        limits:
+          cpu: "1"
+          memory: 128Mi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: no-cpu-limit-is-fine
+  namespace: team-ns
+spec:
+  containers:
+    - name: app
+      image: ghcr.io/stefanprodan/podinfo:6.17.0
+      resources:
+        requests:
+          cpu: 50m
+          memory: 64Mi
+        limits:
+          memory: 128Mi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: no-resources
+  namespace: team-ns
+spec:
+  containers:
+    - name: app
+      image: ghcr.io/stefanprodan/podinfo:6.17.0
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: no-memory-limit
+  namespace: team-ns
+spec:
+  containers:
+    - name: app
+      image: ghcr.io/stefanprodan/podinfo:6.17.0
+      resources:
+        requests:
+          cpu: 50m
+          memory: 64Mi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: init-container-missing
+  namespace: team-ns
+spec:
+  initContainers:
+    - name: migrate
+      image: ghcr.io/stefanprodan/podinfo:6.17.0
+  containers:
+    - name: app
+      image: ghcr.io/stefanprodan/podinfo:6.17.0
+      resources:
+        requests:
+          cpu: 50m
+          memory: 64Mi
+        limits:
+          memory: 128Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deploy-no-requests
+  namespace: team-ns
+spec:
+  selector:
+    matchLabels:
+      app: x
+  template:
+    metadata:
+      labels:
+        app: x
+    spec:
+      containers:
+        - name: app
+          image: ghcr.io/stefanprodan/podinfo:6.17.0
+          resources:
+            limits:
+              memory: 128Mi

@@ -1,0 +1,49 @@
+{{- range $env, $cfg := .Values.environments }}
+{{- $ns := printf "%s-%s" $.Values.name $env }}
+{{- $access := default "view" $cfg.access }}
+{{- if not (has $access (list "edit" "view")) }}
+{{- fail (printf "environments.%s.access must be edit or view, got %s" $env $access) }}
+{{- end }}
+{{- with $.Values.groups.developers }}
+---
+# Developers get `edit` where hands-on work is expected (usually dev) and
+# `view` elsewhere; changes to staging and prod go through Git.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: team-developers
+  namespace: {{ $ns }}
+  labels:
+    {{- include "team.labels" $ | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ $access }}
+subjects:
+  {{- range . }}
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: {{ . }}
+  {{- end }}
+{{- end }}
+{{- with $.Values.groups.viewers }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: team-viewers
+  namespace: {{ $ns }}
+  labels:
+    {{- include "team.labels" $ | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: view
+subjects:
+  {{- range . }}
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: {{ . }}
+  {{- end }}
+{{- end }}
+{{- end }}

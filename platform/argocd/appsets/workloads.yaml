@@ -1,0 +1,56 @@
+# One Application per app per environment, discovered from the directory
+# layout apps/<team>/<app>/overlays/<env>. The team segment picks the Argo CD
+# project (team-<team>), which only allows that team's namespaces, so a
+# directory can never deploy into another team's namespace.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: workloads
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/Aleem8088/gitops-platform-blueprint.git
+        revision: main
+        directories:
+          - path: apps/*/*/overlays/*
+  template:
+    metadata:
+      name: "{{ index .path.segments 1 }}-{{ index .path.segments 2 }}-{{ .path.basename }}"
+      labels:
+        platform/component: workload
+        team: "{{ index .path.segments 1 }}"
+        app: "{{ index .path.segments 2 }}"
+        env: "{{ .path.basename }}"
+    spec:
+      project: "team-{{ index .path.segments 1 }}"
+      source:
+        repoURL: https://github.com/Aleem8088/gitops-platform-blueprint.git
+        targetRevision: main
+        path: "{{ .path.path }}"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "{{ index .path.segments 1 }}-{{ .path.basename }}"
+      # The HorizontalPodAutoscaler owns spec.replicas after the first sync.
+      ignoreDifferences:
+        - group: apps
+          kind: Deployment
+          jsonPointers:
+            - /spec/replicas
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - RespectIgnoreDifferences=true
+          - PruneLast=true
+        retry:
+          limit: 5
+          backoff:
+            duration: 15s
+            factor: 2
+            maxDuration: 3m

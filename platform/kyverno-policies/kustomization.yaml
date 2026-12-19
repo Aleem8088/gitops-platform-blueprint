@@ -1,0 +1,11 @@
+# Guardrails for team namespaces (any namespace labelled `team`). Platform
+# namespaces are not matched; they are covered by Pod Security Admission.
+# Tests: tests/<policy>/kyverno-test.yaml, run with `make policy-test`.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - require-requests-limits.yaml
+  - disallow-latest-tag.yaml
+  - require-run-as-non-root.yaml
+  - require-labels.yaml
+  - restrict-image-registries.yaml

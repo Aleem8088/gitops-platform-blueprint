@@ -1,0 +1,24 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: podinfo
+  annotations:
+    # cert-manager's ingress-shim creates the Certificate for spec.tls.
+    cert-manager.io/cluster-issuer: platform-ca
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - podinfo.example.invalid
+      secretName: podinfo-tls
+  rules:
+    - host: podinfo.example.invalid
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: podinfo
+                port:
+                  name: http

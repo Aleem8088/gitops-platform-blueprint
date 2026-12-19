@@ -1,0 +1,32 @@
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: require-labels
+policies:
+  - ../../require-labels.yaml
+resources:
+  - resources.yaml
+variables: ../values.yaml
+results:
+  - policy: require-labels
+    kind: Pod
+    resources:
+      - labelled
+    result: pass
+  - policy: require-labels
+    kind: Pod
+    resources:
+      - no-labels
+      - missing-team
+      - empty-team
+    result: fail
+  - policy: require-labels
+    kind: Deployment
+    resources:
+      - deploy-labelled-template
+    result: pass
+  - policy: require-labels
+    kind: Deployment
+    resources:
+      - deploy-labels-only-on-metadata
+    result: fail

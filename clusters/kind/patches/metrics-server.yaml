@@ -1,0 +1,16 @@
+# kind's kubelets serve self-signed certificates without IP SANs. This flag
+# is acceptable for a throwaway local cluster and wrong anywhere else.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: metrics-server
+  namespace: argocd
+spec:
+  source:
+    helm:
+      valuesObject:
+        replicas: 1
+        podDisruptionBudget:
+          enabled: false
+        args:
+          - --kubelet-insecure-tls

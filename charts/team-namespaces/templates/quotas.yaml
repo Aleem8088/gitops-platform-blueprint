@@ -1,0 +1,36 @@
+{{- range $env, $cfg := .Values.environments }}
+{{- $ns := printf "%s-%s" $.Values.name $env }}
+{{- $quota := merge (deepCopy (default dict $cfg.quota)) $.Values.defaults.quota }}
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: team-quota
+  namespace: {{ $ns }}
+  labels:
+    {{- include "team.labels" $ | nindent 4 }}
+    env: {{ $env }}
+spec:
+  hard:
+    {{- range $k, $v := $quota }}
+    {{ $k }}: {{ $v | quote }}
+    {{- end }}
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: team-defaults
+  namespace: {{ $ns }}
+  labels:
+    {{- include "team.labels" $ | nindent 4 }}
+    env: {{ $env }}
+spec:
+  limits:
+    - type: Container
+      defaultRequest:
+        {{- toYaml $.Values.defaults.limitRange.defaultRequest | nindent 8 }}
+      default:
+        {{- toYaml $.Values.defaults.limitRange.default | nindent 8 }}
+      max:
+        {{- toYaml $.Values.defaults.limitRange.max | nindent 8 }}
+{{- end }}

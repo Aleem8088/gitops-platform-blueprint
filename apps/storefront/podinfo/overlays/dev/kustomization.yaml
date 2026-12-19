@@ -1,0 +1,48 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../base
+
+labels:
+  - pairs:
+      env: dev
+    includeSelectors: false
+    includeTemplates: true
+
+images:
+  - name: ghcr.io/stefanprodan/podinfo
+    newTag: 7.0.0
+
+replicas:
+  - name: podinfo
+    count: 1
+
+patches:
+  - target:
+      kind: HorizontalPodAutoscaler
+      name: podinfo
+    patch: |-
+      - op: replace
+        path: /spec/minReplicas
+        value: 1
+      - op: replace
+        path: /spec/maxReplicas
+        value: 2
+  - target:
+      kind: Ingress
+      name: podinfo
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: podinfo.dev.localhost
+      - op: replace
+        path: /spec/tls/0/hosts/0
+        value: podinfo.dev.localhost
+  - target:
+      kind: ExternalSecret
+      name: podinfo
+    patch: |-
+      - op: replace
+        path: /spec/data/0/remoteRef/key
+        value: storefront/dev/podinfo/ui-message

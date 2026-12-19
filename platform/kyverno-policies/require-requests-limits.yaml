@@ -1,0 +1,45 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-requests-limits
+  annotations:
+    policies.kyverno.io/title: Require resource requests and a memory limit
+    policies.kyverno.io/description: >-
+      Every container and init container must request CPU and memory and set
+      a memory limit. CPU limits are not required on purpose: they cause
+      throttling well below node capacity, while requests already drive
+      scheduling and the team ResourceQuota.
+spec:
+  validationActions:
+    - Deny
+  evaluation:
+    background:
+      enabled: true
+  matchConstraints:
+    namespaceSelector:
+      matchExpressions:
+        - key: team
+          operator: Exists
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  autogen:
+    podControllers:
+      controllers: [deployments, statefulsets, daemonsets, jobs, cronjobs]
+  variables:
+    - name: containers
+      expression: object.spec.containers + object.spec.?initContainers.orValue([])
+    - name: missing
+      expression: >-
+        variables.containers.filter(c,
+          !('cpu' in c.?resources.?requests.orValue({})) ||
+          !('memory' in c.?resources.?requests.orValue({})) ||
+          !('memory' in c.?resources.?limits.orValue({}))
+        ).map(c, c.name)
+  validations:
+    - expression: size(variables.missing) == 0
+      messageExpression: >-
+        'containers need cpu and memory requests and a memory limit; missing on: ' +
+        variables.missing.join(', ')

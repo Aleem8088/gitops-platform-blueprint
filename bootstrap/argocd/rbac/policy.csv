@@ -1,0 +1,5 @@
+g, platform-admins, role:admin
+p, role:platform-viewer, applications, get, */*, allow
+p, role:platform-viewer, projects, get, *, allow
+p, role:platform-viewer, logs, get, */*, allow
+g, platform-viewers, role:platform-viewer

@@ -1,0 +1,81 @@
+# ingress-nginx: the cluster's HTTP(S) entry point. Note: upstream retired
+# ingress-nginx in March 2026 (4.15.1 is the final chart). It stays here because
+# it is still the most common controller; see the README for the migration
+# path to Gateway API.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: ingress-nginx
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+  labels:
+    platform/component: addon
+spec:
+  project: platform
+  source:
+    repoURL: https://kubernetes.github.io/ingress-nginx
+    chart: ingress-nginx
+    targetRevision: 4.15.1
+    helm:
+      releaseName: ingress-nginx
+      valuesObject:
+        controller:
+          replicaCount: 2
+          minAvailable: 1
+          allowSnippetAnnotations: false
+          ingressClassResource:
+            name: nginx
+            default: true
+          config:
+            # Do not advertise the controller version in responses.
+            server-tokens: "false"
+            use-forwarded-headers: "false"
+          service:
+            type: LoadBalancer
+            externalTrafficPolicy: Local
+          metrics:
+            enabled: true
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          topologySpreadConstraints:
+            - maxSkew: 1
+              topologyKey: kubernetes.io/hostname
+              whenUnsatisfiable: ScheduleAnyway
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: ingress-nginx
+                  app.kubernetes.io/component: controller
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: ingress-nginx
+  # The admission webhook's CA bundle is patched in by the chart's hook Job.
+  ignoreDifferences:
+    - group: admissionregistration.k8s.io
+      kind: ValidatingWebhookConfiguration
+      name: ingress-nginx-admission
+      jqPathExpressions:
+        - .webhooks[]?.clientConfig.caBundle
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    managedNamespaceMetadata:
+      labels:
+        # The controller needs NET_BIND_SERVICE, which `restricted` allows,
+        # but the webhook patch Job is not restricted-clean in every release.
+        pod-security.kubernetes.io/enforce: baseline
+        pod-security.kubernetes.io/warn: restricted
+    syncOptions:
+      - CreateNamespace=true
+      - RespectIgnoreDifferences=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 3m

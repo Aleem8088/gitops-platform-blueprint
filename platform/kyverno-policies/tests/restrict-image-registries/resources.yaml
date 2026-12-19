@@ -1,0 +1,68 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: approved
+  namespace: team-ns
+spec:
+  containers:
+    - name: app
+      image: ghcr.io/stefanprodan/podinfo:6.17.0
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: approved-own-registry
+  namespace: team-ns
+spec:
+  containers:
+    - name: app
+      image: ghcr.io/aleem8088/example-api:1.0.0
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: docker-hub
+  namespace: team-ns
+spec:
+  containers:
+    - name: app
+      image: nginx:1.29
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: lookalike-prefix
+  namespace: team-ns
+spec:
+  containers:
+    - name: app
+      image: ghcr.io/stefanprodan-evil/podinfo:6.17.0
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: init-from-docker-hub
+  namespace: team-ns
+spec:
+  initContainers:
+    - name: init
+      image: docker.io/library/busybox:1.37
+  containers:
+    - name: app
+      image: ghcr.io/stefanprodan/podinfo:6.17.0
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cron-docker-hub
+  namespace: team-ns
+spec:
+  schedule: "0 * * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: job
+              image: alpine:3.22

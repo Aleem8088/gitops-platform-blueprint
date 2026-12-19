@@ -1,0 +1,8 @@
+apiVersion: v2
+name: team-namespaces
+description: >-
+  Namespaces-as-a-service for one team. Renders the team's namespaces, quotas,
+  default limits, default-deny network policies, RBAC and its Argo CD
+  AppProject from a single teams/<name>.yaml file.
+type: application
+version: 1.0.0

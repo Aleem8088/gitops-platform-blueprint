@@ -1,0 +1,39 @@
+# One replica per add-on on a single-node cluster, and no PodDisruptionBudgets
+# (minAvailable: 1 over a single replica would block every node drain).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cert-manager
+  namespace: argocd
+spec:
+  source:
+    helm:
+      valuesObject:
+        replicaCount: 1
+        podDisruptionBudget:
+          enabled: false
+        webhook:
+          replicaCount: 1
+          podDisruptionBudget:
+            enabled: false
+        cainjector:
+          replicaCount: 1
+          podDisruptionBudget:
+            enabled: false
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: external-secrets
+  namespace: argocd
+spec:
+  source:
+    helm:
+      valuesObject:
+        replicaCount: 1
+        podDisruptionBudget:
+          enabled: false
+        webhook:
+          replicaCount: 1
+          podDisruptionBudget:
+            enabled: false

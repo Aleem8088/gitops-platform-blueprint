@@ -1,0 +1,88 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: labelled
+  namespace: team-ns
+  labels:
+    app.kubernetes.io/name: podinfo
+    team: storefront
+spec:
+  containers:
+    - name: app
+      image: ghcr.io/stefanprodan/podinfo:6.17.0
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: no-labels
+  namespace: team-ns
+spec:
+  containers:
+    - name: app
+      image: ghcr.io/stefanprodan/podinfo:6.17.0
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: missing-team
+  namespace: team-ns
+  labels:
+    app.kubernetes.io/name: podinfo
+spec:
+  containers:
+    - name: app
+      image: ghcr.io/stefanprodan/podinfo:6.17.0
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: empty-team
+  namespace: team-ns
+  labels:
+    app.kubernetes.io/name: podinfo
+    team: ""
+spec:
+  containers:
+    - name: app
+      image: ghcr.io/stefanprodan/podinfo:6.17.0
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deploy-labelled-template
+  namespace: team-ns
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: podinfo
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: podinfo
+        team: storefront
+    spec:
+      containers:
+        - name: app
+          image: ghcr.io/stefanprodan/podinfo:6.17.0
+---
+# Labels on the Deployment itself do not reach its Pods.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deploy-labels-only-on-metadata
+  namespace: team-ns
+  labels:
+    app.kubernetes.io/name: podinfo
+    team: storefront
+spec:
+  selector:
+    matchLabels:
+      app: x
+  template:
+    metadata:
+      labels:
+        app: x
+    spec:
+      containers:
+        - name: app
+          image: ghcr.io/stefanprodan/podinfo:6.17.0

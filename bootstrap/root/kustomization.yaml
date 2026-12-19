@@ -1,0 +1,8 @@
+# Second (and last) manual step: the AppProjects plus the root Application.
+# The projects are applied here too because the root Application needs the
+# `platform` project before it can sync anything; afterwards root manages them.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../platform/argocd/projects
+  - root-app.yaml

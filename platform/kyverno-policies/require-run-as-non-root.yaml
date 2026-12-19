@@ -1,0 +1,48 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-run-as-non-root
+  annotations:
+    policies.kyverno.io/title: Require runAsNonRoot
+    policies.kyverno.io/description: >-
+      Pods must set runAsNonRoot, either once at pod level or on every
+      container, and no container may override it to false or run as UID 0.
+      Pod Security Admission (restricted) checks this too; the policy gives an
+      earlier, clearer error and also covers Deployments before any Pod exists.
+spec:
+  validationActions:
+    - Deny
+  evaluation:
+    background:
+      enabled: true
+  matchConstraints:
+    namespaceSelector:
+      matchExpressions:
+        - key: team
+          operator: Exists
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  autogen:
+    podControllers:
+      controllers: [deployments, statefulsets, daemonsets, jobs, cronjobs]
+  variables:
+    - name: containers
+      expression: object.spec.containers + object.spec.?initContainers.orValue([])
+    - name: podNonRoot
+      expression: object.spec.?securityContext.?runAsNonRoot.orValue(false) == true
+  validations:
+    - expression: >-
+        variables.containers.all(c,
+          c.?securityContext.?runAsNonRoot.orValue(variables.podNonRoot) == true)
+      messageExpression: >-
+        'runAsNonRoot must be true (pod securityContext or every container); not set on: ' +
+        variables.containers.filter(c,
+          c.?securityContext.?runAsNonRoot.orValue(variables.podNonRoot) != true
+        ).map(c, c.name).join(', ')
+    - expression: >-
+        object.spec.?securityContext.?runAsUser.orValue(1) != 0 &&
+        variables.containers.all(c, c.?securityContext.?runAsUser.orValue(1) != 0)
+      message: runAsUser 0 (root) is not allowed

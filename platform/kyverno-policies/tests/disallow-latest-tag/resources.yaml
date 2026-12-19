@@ -1,0 +1,108 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: tagged
+  namespace: team-ns
+spec:
+  containers:
+    - name: app
+      image: ghcr.io/stefanprodan/podinfo:6.17.0
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: digest-only
+  namespace: team-ns
+spec:
+  containers:
+    - name: app
+      image: ghcr.io/stefanprodan/podinfo@sha256:0000000000000000000000000000000000000000000000000000000000000000
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: registry-port-with-tag
+  namespace: team-ns
+spec:
+  containers:
+    - name: app
+      image: registry.internal:5000/team/app:1.2.3
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: latest
+  namespace: team-ns
+spec:
+  containers:
+    - name: app
+      image: ghcr.io/stefanprodan/podinfo:latest
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: untagged
+  namespace: team-ns
+spec:
+  containers:
+    - name: app
+      image: ghcr.io/stefanprodan/podinfo
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: registry-port-no-tag
+  namespace: team-ns
+spec:
+  containers:
+    - name: app
+      image: registry.internal:5000/team/app
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: init-container-latest
+  namespace: team-ns
+spec:
+  initContainers:
+    - name: init
+      image: busybox:latest
+  containers:
+    - name: app
+      image: ghcr.io/stefanprodan/podinfo:6.17.0
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deploy-tagged
+  namespace: team-ns
+spec:
+  selector:
+    matchLabels:
+      app: x
+  template:
+    metadata:
+      labels:
+        app: x
+    spec:
+      containers:
+        - name: app
+          image: ghcr.io/stefanprodan/podinfo:6.17.0
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deploy-latest
+  namespace: team-ns
+spec:
+  selector:
+    matchLabels:
+      app: x
+  template:
+    metadata:
+      labels:
+        app: x
+    spec:
+      containers:
+        - name: app
+          image: ghcr.io/stefanprodan/podinfo:latest

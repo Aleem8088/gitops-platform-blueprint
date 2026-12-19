@@ -1,0 +1,33 @@
+# Argo CD manages itself from bootstrap/argocd after the first manual apply.
+# No resources finalizer: deleting this Application must never uninstall
+# Argo CD. Server-side apply because the upstream CRDs are too large for the
+# last-applied-configuration annotation.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: argocd
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  project: platform
+  source:
+    repoURL: https://github.com/Aleem8088/gitops-platform-blueprint.git
+    targetRevision: main
+    path: bootstrap/argocd
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      # Never prune Argo CD's own components automatically.
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 3m

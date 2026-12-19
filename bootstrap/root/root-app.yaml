@@ -1,0 +1,27 @@
+# App of apps. Points at one cluster directory; everything else on the
+# cluster is reachable from there. No resources finalizer: deleting the root
+# Application must not cascade into deleting the whole platform.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+spec:
+  project: platform
+  source:
+    repoURL: https://github.com/Aleem8088/gitops-platform-blueprint.git
+    targetRevision: main
+    path: clusters/kind
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      limit: 10
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m

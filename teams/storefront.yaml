@@ -1,0 +1,35 @@
+# One file per team. The `teams` ApplicationSet turns each file into an Argo CD
+# Application that renders charts/team-namespaces with this file as values.
+name: storefront
+description: Customer-facing web storefront (runs the sample podinfo app)
+groups:
+  developers:
+    - storefront-devs
+  viewers:
+    - storefront-oncall
+environments:
+  dev:
+    access: edit
+    quota:
+      requests.cpu: "1"
+      requests.memory: 2Gi
+      limits.memory: 4Gi
+  staging:
+    access: view
+  prod:
+    access: view
+    quota:
+      requests.cpu: "4"
+      requests.memory: 8Gi
+      limits.memory: 16Gi
+      pods: "60"
+# Weekend freeze: no automated syncs to prod from Friday 18:00 to Monday 06:00
+# UTC. A manual sync from the UI/CLI is still allowed for hotfixes.
+syncWindows:
+  - kind: deny
+    schedule: "0 18 * * 5"
+    duration: 60h
+    applications:
+      - "*-prod"
+    timeZone: UTC
+    manualSync: true

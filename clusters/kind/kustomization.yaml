@@ -1,0 +1,17 @@
+# The kind cluster used by `make e2e` and CI. The base in platform/argocd is
+# written for a real multi-node cluster; these patches only shrink it to one
+# node and work around kind-specific networking. Add clusters/<name>/ next to
+# this one for another cluster and point its root Application at it.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../platform/argocd
+
+patches:
+  # Patches on Application CRs are JSON merge patches: maps merge, lists
+  # replace.
+  - path: patches/ingress-nginx.yaml
+  - path: patches/metrics-server.yaml
+  - path: patches/kyverno.yaml
+  - path: patches/single-replica.yaml

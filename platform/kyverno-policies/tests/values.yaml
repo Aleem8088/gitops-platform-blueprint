@@ -1,0 +1,10 @@
+# Shared by every test: the namespace the test resources live in carries the
+# `team` label, so the policies' namespaceSelector matches.
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Value
+metadata:
+  name: values
+namespaceSelector:
+  - name: team-ns
+    labels:
+      team: storefront
