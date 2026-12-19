@@ -178,7 +178,7 @@ One measurement, so you know what to expect: in the [first e2e run](https://gith
 - **Demo secret backend.** ESO's fake provider; real backends are documented in [docs/secrets.md](docs/secrets.md) but not tested. Any team namespace can read any key from the single store (gap and fixes described there).
 - **Internal CA only.** No ACME/Let's Encrypt issuer, because the kind cluster has no public DNS.
 - **Not built:** monitoring stack (Prometheus, alerting, dashboards), backups (Velero), automatic image updates, progressive delivery (Argo Rollouts), Renovate for Helm chart bumps (Dependabot here covers GitHub Actions and Python only; chart and CLI versions are bumped by hand), a policy against permissive team NetworkPolicies.
-- **Promotion PRs do not trigger CI**, because they are opened with `GITHUB_TOKEN`. The promote workflow runs the same validation before pushing; a GitHub App token would fix it properly.
+- **CI on promotion PRs needs a manual approval.** The PR is opened by `github-actions[bot]` with `GITHUB_TOKEN`, and GitHub holds the `ci.yml` run as "action required" until a maintainer approves it. The promote workflow runs the same validation before pushing; a GitHub App token would fix it properly.
 
 ## Repo layout
 

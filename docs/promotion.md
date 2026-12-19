@@ -43,7 +43,7 @@ The `prepare` job runs the script, downloads Helm charts and runs third-party CL
 
 ## Known limitation
 
-A pull request opened with `GITHUB_TOKEN` does not trigger other workflows, so `ci.yml` does not run on promotion PRs. That is why `prepare` runs `make validate policy-test` itself before anything is pushed. The cleaner fix is a GitHub App token for the `open-pr` job, so normal CI runs on the PR; I did not set one up for a one-person repo. The repository setting "Allow GitHub Actions to create and approve pull requests" must be on for `gh pr create` to work.
+CI on the promotion PR does not start on its own. On PR #1, GitHub created the `ci.yml` run in the "action required" state, because the PR was opened by `github-actions[bot]` with `GITHUB_TOKEN`; it only ran after I approved it by hand. That is why `prepare` runs `make validate policy-test` itself before anything is pushed. The cleaner fix is a GitHub App token for the `open-pr` job, so normal CI starts by itself; I did not set one up for a one-person repo. The repository setting "Allow GitHub Actions to create and approve pull requests" must be on for `gh pr create` to work.
 
 ## What I did not build
 
