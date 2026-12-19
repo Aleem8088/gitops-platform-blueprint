@@ -1,0 +1,135 @@
+name: promote
+
+# Opens a pull request that copies an app's image pin from one environment
+# overlay to the next (dev -> staging, staging -> prod). Merging the PR is
+# the promotion; Argo CD does the rest.
+#
+# Two jobs on purpose: `prepare` runs the script and the full validation with
+# a read-only token; only `open-pr`, which runs no third-party tools, can
+# write to the repo.
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: "<team>/<app> under apps/"
+        required: true
+        default: storefront/podinfo
+        type: string
+      from:
+        description: Source environment
+        required: true
+        type: choice
+        options: [dev, staging]
+      to:
+        description: Target environment
+        required: true
+        type: choice
+        options: [staging, prod]
+
+permissions: {}
+
+concurrency:
+  group: promote-${{ inputs.app }}-${{ inputs.to }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.promote.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Cache pinned CLI tools
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .tools
+          key: tools-${{ runner.os }}-${{ hashFiles('scripts/install-tools.sh') }}
+      - run: make tools venv
+      - name: Bump the image pin
+        id: promote
+        env:
+          APP: ${{ inputs.app }}
+          FROM_ENV: ${{ inputs.from }}
+          TO_ENV: ${{ inputs.to }}
+        run: |
+          set +e
+          .venv/bin/python scripts/promote.py --app "$APP" --from "$FROM_ENV" --to "$TO_ENV" | tee build-summary.txt
+          rc=${PIPESTATUS[0]}
+          set -e
+          case "$rc" in
+            0) echo "changed=true" >> "$GITHUB_OUTPUT" ;;
+            3) echo "changed=false" >> "$GITHUB_OUTPUT" ;;
+            *) exit "$rc" ;;
+          esac
+      # The PR is opened with GITHUB_TOKEN, which does not trigger ci.yml, so
+      # the same checks run here before anything is pushed.
+      - name: Validate the promoted overlay
+        if: steps.promote.outputs.changed == 'true'
+        run: make validate policy-test
+      - name: Save the change
+        if: steps.promote.outputs.changed == 'true'
+        run: |
+          mkdir -p promotion
+          git diff --binary > promotion/change.patch
+          mv build-summary.txt promotion/summary.txt
+          git diff --stat
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.promote.outputs.changed == 'true'
+        with:
+          name: promotion
+          path: promotion/
+          retention-days: 1
+
+  open-pr:
+    needs: prepare
+    if: needs.prepare.outputs.changed == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: promotion
+          path: ${{ runner.temp }}/promotion
+      - name: Commit, push and open the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APP: ${{ inputs.app }}
+          FROM_ENV: ${{ inputs.from }}
+          TO_ENV: ${{ inputs.to }}
+          PROMOTION_DIR: ${{ runner.temp }}/promotion
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          git apply --index "$PROMOTION_DIR/change.patch"
+          branch="promote/${APP//\//-}-${TO_ENV}-${GITHUB_RUN_ID}"
+          title="promote ${APP}: ${FROM_ENV} -> ${TO_ENV}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -m "$title" -m "$(cat "$PROMOTION_DIR/summary.txt")"
+          gh auth setup-git
+          git push origin "$branch"
+          {
+            echo "Automated promotion of \`${APP}\` from **${FROM_ENV}** to **${TO_ENV}**."
+            echo
+            echo '```'
+            cat "$PROMOTION_DIR/summary.txt"
+            echo '```'
+            echo
+            echo "Rendered, schema-checked and policy-checked in ${RUN_URL} before this PR was opened."
+            echo "Merging is the promotion: Argo CD syncs the overlay from main."
+          } > "$RUNNER_TEMP/body.md"
+          gh pr create --base main --head "$branch" --title "$title" --body-file "$RUNNER_TEMP/body.md"

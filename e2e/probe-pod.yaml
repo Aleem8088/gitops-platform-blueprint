@@ -1,0 +1,32 @@
+# A policy-compliant pod used by e2e/run.sh to test network isolation from
+# another team's namespace. It uses the podinfo image because that image ships
+# curl and is on the approved-registry list.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: netprobe
+  labels:
+    app.kubernetes.io/name: netprobe
+    team: payments
+spec:
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: probe
+      image: ghcr.io/stefanprodan/podinfo:6.17.0
+      command: ["sleep", "600"]
+      resources:
+        requests:
+          cpu: 10m
+          memory: 16Mi
+        limits:
+          memory: 32Mi
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]

@@ -1,0 +1,8 @@
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: gitops-blueprint
+nodes:
+  - role: control-plane
+networking:
+  # kindnet enforces NetworkPolicy since kind v0.24, which the e2e test relies on.
+  disableDefaultCNI: false

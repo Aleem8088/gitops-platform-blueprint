@@ -1,0 +1,6 @@
+pyyaml==6.0.5
+ruamel.yaml==0.19.1
+pytest==9.2.0
+ruff==0.17.8
+yamllint==1.38.0
+lupa==2.9

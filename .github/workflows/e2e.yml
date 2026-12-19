@@ -1,0 +1,40 @@
+name: e2e
+
+# Bootstraps Argo CD on kind and points it at this public repo's main branch,
+# so it can only test what is already on main. Pull requests get the static
+# checks in ci.yml instead.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: e2e
+  cancel-in-progress: true
+
+jobs:
+  kind:
+    name: kind + Argo CD + platform
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Cache pinned CLI tools
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .tools
+          key: tools-${{ runner.os }}-${{ hashFiles('scripts/install-tools.sh') }}
+      - run: make tools
+      - name: Run e2e
+        env:
+          # Argo CD must sync exactly the commit this run was triggered for.
+          EXPECTED_REVISION: ${{ github.sha }}
+        run: make e2e

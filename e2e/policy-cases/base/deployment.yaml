@@ -1,0 +1,39 @@
+# A Deployment that every policy accepts. Each sibling directory breaks
+# exactly one rule, so a rejection can only come from that policy. They are
+# Deployments, not Pods, because the namespace LimitRange would default
+# missing resources on a Pod before Kyverno sees it, and Pod Security would
+# reject some bad Pods first.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: e2e-policy-case
+spec:
+  replicas: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: e2e-policy-case
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: e2e-policy-case
+        team: storefront
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: ghcr.io/stefanprodan/podinfo:6.17.0
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 32Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]

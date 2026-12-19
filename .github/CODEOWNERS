@@ -1,0 +1,8 @@
+# In a real organisation each path would belong to a different GitHub team:
+#   /platform/ /bootstrap/ /clusters/ /charts/ /teams/  -> platform team
+#   /apps/storefront/                                    -> storefront team
+#   /apps/storefront/*/overlays/prod/                    -> storefront + platform
+# With branch protection requiring code-owner review, that is what stops one
+# team from changing another team's apps or the platform guardrails.
+# This is a one-person portfolio repo, so every path maps to me.
+*  @Aleem8088
