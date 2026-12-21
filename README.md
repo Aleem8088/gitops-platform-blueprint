@@ -5,6 +5,10 @@
 
 One Git repo that defines a whole Kubernetes platform, and Argo CD keeps the cluster equal to it. Two `kubectl apply` commands bootstrap it; after that, every change (a new add-on version, a new team, a new image in prod) is a pull request.
 
+![How gitops-platform-blueprint works: animated data flow](docs/img/how-it-works.svg)
+
+[Read the full write-up](docs/blog.md). For sharing, there is also a GIF of the same loop: [docs/img/how-it-works.gif](docs/img/how-it-works.gif).
+
 I built this from scratch as a portfolio project. The "app" is the public [podinfo](https://github.com/stefanprodan/podinfo) image, the teams are made up, and the secret values are demo strings. Everything in it runs end to end on a kind cluster in CI.
 
 ## The problem
